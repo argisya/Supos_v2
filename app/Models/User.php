@@ -9,7 +9,12 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasRoles;
+    use HasFactory, Notifiable;
+
+    // Alias trait method dulu, baru bisa di-override
+    use HasRoles {
+        syncRoles as protected syncRolesTrait;
+    }
 
     protected $fillable = ['name', 'email', 'password', 'role'];
 
@@ -35,27 +40,27 @@ class User extends Authenticatable
         return $this->role === 'operator';
     }
 
-    /** Backward-compat — masih dipakai di beberapa view */
     public function primary_role(): string
     {
         return $this->role ?? '—';
     }
 
-    // ============ AUTO-SYNC: Spatie ⇄ column ============
+    // ============ SYNC: Spatie ⇄ column ============
 
     /**
-     * Override syncRoles() → otomatis update column `role` setiap kali
-     * role Spatie di-assign. Ini mencegah drift antara column & Spatie.
+     * Override syncRoles — update column `role` juga.
+     * WAJIB pakai `syncRolesTrait()` (alias), bukan `parent::syncRoles()`.
      */
     public function syncRoles(...$roles)
     {
-        $result = parent::syncRoles(...$roles);
+        // Panggil method asli dari trait
+        $result = $this->syncRolesTrait(...$roles);
 
+        // Sync column `role`
         $firstRole = $this->getRoleNames()->first();
-
         if ($firstRole && $firstRole !== $this->role) {
             $this->role = $firstRole;
-            $this->saveQuietly();  // hindari trigger event 'saved' berulang
+            $this->saveQuietly();  // hindari trigger event berulang
         }
 
         return $result;
