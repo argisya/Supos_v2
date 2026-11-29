@@ -15,6 +15,7 @@ class OutgoingGoodsController extends Controller
 {
     public function index(Request $request)
     {
+        $isOperator = $request->user()?->isOperator() ?? false;
         $today = OutgoingTransaction::whereDate('sold_at', today());
 
         $kpi = [
@@ -42,13 +43,15 @@ class OutgoingGoodsController extends Controller
         $customers = Customer::orderBy('name')->get();
 
         $products = Product::active()
-            ->addSelect([
-                'last_hpp' => IncomingTransaction::select('price_per_box')
-                    ->whereColumn('product_id', 'products.id')
-                    ->orderByDesc('received_at')
-                    ->orderByDesc('id')
-                    ->limit(1),
-            ])
+            ->when(!$isOperator, function ($q) {
+                $q->addSelect([
+                    'last_hpp' => IncomingTransaction::select('price_per_box')
+                        ->whereColumn('product_id', 'products.id')
+                        ->orderByDesc('received_at')
+                        ->orderByDesc('id')
+                        ->limit(1),
+                ]);
+            })
             ->where('stock_pcs', '>', 0)
             ->orderBy('name')
             ->get();
@@ -83,7 +86,19 @@ class OutgoingGoodsController extends Controller
         $batchProfit = (int) $transactions->getCollection()->sum('profit');
         $suggestedInvoice = $this->generateInvoiceNo();
 
-        return view('outgoing-goods.index', compact(
+        $viewPrefix = $isOperator ? 'operator.outgoing-goods' : 'outgoing-goods';
+
+        if ($request->ajax()) {
+            $fmt = fn($n) => 'Rp ' . number_format((int) $n, 0, ',', '.');
+            $num = fn($n) => number_format((int) $n, 0, ',', '.');
+
+            return response()->json([
+                'tbody' => view("{$viewPrefix}.partials.table-body", compact('transactions', 'fmt', 'num'))->render(),
+                'pagination' => view("{$viewPrefix}.partials.pagination", compact('transactions', 'batchProfit', 'fmt'))->render(),
+            ]);
+        }
+
+        return view("{$viewPrefix}.index", compact(
             'kpi',
             'customers',
             'products',
@@ -131,7 +146,7 @@ class OutgoingGoodsController extends Controller
 
             if (!$lastIncoming || (float) $lastIncoming->price_per_box <= 0) {
                 throw ValidationException::withMessages([
-                    'product_id' => 'Produk belum memiliki riwayat HPP di Barang Masuk. Input Barang Masuk terlebih dahulu.',
+                    'product_id' => 'Produk belum memiliki riwayat harga beli di Barang Masuk. Input Barang Masuk terlebih dahulu.',
                 ]);
             }
 
@@ -167,6 +182,7 @@ class OutgoingGoodsController extends Controller
 
             return [
                 'no_invoice' => $noInvoice,
+                'box_qty' => $boxQty,
                 'total_pcs' => $totalPcs,
                 'profit' => $profit,
             ];
@@ -174,9 +190,14 @@ class OutgoingGoodsController extends Controller
 
         Cache::forget('supos_sidebar_badges_v1');
 
+        $isOperator = $request->user()?->isOperator() ?? false;
+        $successMessage = $isOperator
+            ? "Faktur {$result['no_invoice']} tersimpan. Stok berkurang {$result['box_qty']} Box ({$result['total_pcs']} Pcs)."
+            : "Faktur {$result['no_invoice']} tersimpan. Stok -{$result['total_pcs']} Pcs, laba Rp " . number_format($result['profit'], 0, ',', '.') . '.';
+
         return redirect()
             ->route('outgoing-goods.index')
-            ->with('success', "Faktur {$result['no_invoice']} tersimpan. Stok -{$result['total_pcs']} Pcs, laba Rp " . number_format($result['profit'], 0, ',', '.') . '.');
+            ->with('success', $successMessage);
     }
 
     public function rollback(OutgoingTransaction $transaction)
