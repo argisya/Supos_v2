@@ -106,6 +106,34 @@
             ],
         ],
     ];
+
+    $navItems = [
+        ['path' => 'dashboard',      'icon' => 'space_dashboard',       'label' => 'Dashboard',      'route' => 'dashboard.index',      'perm' => 'dashboard.view'],
+        ['path' => 'master-barang',  'icon' => 'category',              'label' => 'Master Barang',  'route' => 'products.index',       'perm' => 'master-barang.view'],
+        ['path' => 'barang-masuk',   'icon' => 'input',                 'label' => 'Barang Masuk',   'route' => 'incoming-goods.index', 'perm' => 'barang-masuk.view'],
+        ['path' => 'barang-keluar',  'icon' => 'output',                'label' => 'Barang Keluar',  'route' => 'outgoing-goods.index', 'perm' => 'barang-keluar.view'],
+        ['path' => 'stok-barang',    'icon' => 'warehouse',             'label' => 'Stok Barang',    'route' => 'stock.index',          'perm' => 'stok-barang.view'],
+        ['path' => 'buku-tagihan',   'icon' => 'receipt_long',          'label' => 'Buku Tagihan',   'route' => 'receivables.index',    'perm' => 'buku-tagihan.view'],
+        ['path' => 'kas-masuk',      'icon' => 'payments',              'label' => 'Kas Masuk',      'route' => 'cash-ins.index',       'perm' => 'kas-masuk.view'],
+        ['path' => 'kas-keluar',     'icon' => 'account_balance_wallet','label' => 'Kas Keluar',     'route' => 'cash-outs.index',      'perm' => 'kas-keluar.view'],
+        ['path' => 'user-access',    'icon' => 'manage_accounts',       'label' => 'User Access',    'route' => 'user-access.index',    'perm' => 'user-access.view'],
+    ];
+
+    // Filter by permission
+    $navItems = array_filter($navItems, fn ($item) => auth()->user()?->can($item['perm']));
+
+    $currentRoute = match (true) {
+        request()->routeIs('dashboard.*')      => 'dashboard',
+        request()->routeIs('products.*')       => 'master-barang',
+        request()->routeIs('incoming-goods.*') => 'barang-masuk',
+        request()->routeIs('outgoing-goods.*') => 'barang-keluar',
+        request()->routeIs('stock.*')          => 'stok-barang',
+        request()->routeIs('receivables.*')    => 'buku-tagihan',
+        request()->routeIs('cash-ins.*')       => 'kas-masuk',
+        request()->routeIs('cash-outs.*')      => 'kas-keluar',
+        request()->routeIs('user-access.*')    => 'user-access',
+        default                                => null,
+    };
 @endphp
 
 <aside id="appSidebar" aria-label="Navigasi Utama"
