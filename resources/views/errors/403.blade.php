@@ -7,7 +7,7 @@
             <span class="material-symbols-outlined text-[48px]">shield_lock</span>
         </div>
         <h1 class="font-headline-lg text-on-surface mt-space-md font-extrabold">403 — Akses Ditolak</h1>
-        <p class="font-body-md text-on-surface-variant mt-2">Role <strong class="text-primary">{{ auth()->user()->primary_role() ?? 'guest' }}</strong> tidak punya izin mengakses halaman ini.</p>
+        <p class="font-body-md text-on-surface-variant mt-2">Role <strong class="text-primary">{{ auth()->user()->role ?? 'guest' }}</strong> tidak punya izin...
         <a href="{{ auth()->user()->hasRole('admin') ? route('dashboard.index') : route('products.index') }}"
            class="mt-space-lg inline-flex items-center gap-2 px-space-lg h-11 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-headline-sm font-bold shadow-md">
             <span class="material-symbols-outlined">home</span>

@@ -89,7 +89,7 @@
                 class="flex items-center gap-space-sm cursor-pointer group">
             <div class="flex flex-col text-right">
                 <span class="font-headline-sm text-body-sm text-on-surface leading-tight">{{ auth()->user()->name }}</span>
-                <span class="font-label-sm text-label-sm text-primary uppercase font-bold">{{ auth()->user()->primary_role() }}</span>
+                <span class="font-label-sm text-label-sm text-primary uppercase font-bold">{{ auth()->user()->role }}</span>
             </div>
             <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary font-headline-sm">
                 {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}

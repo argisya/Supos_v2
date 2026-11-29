@@ -44,18 +44,15 @@ class UserAccessController extends Controller
             'email'    => 'required|email|max:150|unique:users,email',
             'password' => 'required|string|min:6|confirmed',
             'role'     => 'required|exists:roles,name',
-        ], [
-            'email.unique'      => 'Email sudah terdaftar.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'password.min'      => 'Password minimal 6 karakter.',
         ]);
 
         $user = User::create([
             'name'     => $data['name'],
             'email'    => $data['email'],
             'password' => bcrypt($data['password']),
+            'role'     => $data['role'],   // ← TAMBAH INI
         ]);
-        $user->syncRoles([$data['role']]);
+        $user->syncRoles([$data['role']]);  // tetap perlu untuk Spatie
 
         return back()->with('success', "User \"{$user->name}\" berhasil ditambahkan sebagai {$data['role']}.");
     }

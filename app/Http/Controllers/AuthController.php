@@ -24,9 +24,9 @@ class AuthController extends Controller
 
             // Redirect berdasarkan role
             $user = Auth::user();
-            $target = $user->hasRole('admin')
+            $target = $user->isAdmin()
                 ? route('dashboard.index')
-                : route('products.index'); // operator default: master barang
+                : route('products.index');
 
             return redirect()->intended($target);
         }

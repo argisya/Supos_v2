@@ -136,106 +136,112 @@
     };
 @endphp
 
-<aside id="appSidebar" aria-label="Navigasi Utama"
-    class="fixed inset-y-0 left-0 z-50 w-72 -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out bg-surface-container-low border-r border-outline-variant/15 flex flex-col justify-between select-none print:hidden">
+<aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest z-50 flex flex-col justify-between py-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-outline-variant/40">
 
-    {{-- Brand Header --}}
-    <div class="flex flex-col min-h-0 flex-1">
-        <div class="h-16 px-space-lg flex items-center justify-between border-b border-outline-variant/15 shrink-0">
-            <a href="{{ route('dashboard.index') }}" class="flex items-center gap-3 min-w-0 group">
-                <div
-                    class="w-10 h-10 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center text-primary shadow-[0_0_20px_rgba(16,185,129,0.2)] group-hover:scale-105 transition-transform shrink-0">
-                    <span class="material-symbols-outlined text-[24px]">storefront</span>
-                </div>
-                <div class="flex flex-col min-w-0">
-                    <div class="flex items-center gap-1.5">
-                        <span
-                            class="font-headline-lg text-headline-sm font-extrabold tracking-tight text-on-surface leading-none">
-                            SUPOS
-                        </span>
-                        <span
-                            class="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-label-sm text-[10px] font-bold tracking-wider">
-                            GROSIR
-                        </span>
-                    </div>
-                    <span
-                        class="font-label-sm text-label-sm text-on-surface-variant tracking-widest uppercase mt-1 truncate">
-                        Sinar Utama
-                    </span>
-                </div>
-            </a>
+    <div class="flex flex-col gap-space-md">
 
-            <button id="mobileNavClose" type="button" aria-label="Tutup menu navigasi"
-                class="lg:hidden w-9 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer">
-                <span class="material-symbols-outlined text-[20px]">close</span>
-            </button>
+        {{-- ============ BRAND ============ --}}
+        <div class="px-margin flex items-center gap-space-sm">
+            <div class="w-9 h-9 rounded-xl bg-primary-container/20 flex items-center justify-center text-primary shadow-[0_0_16px_rgba(16,185,129,0.35)]">
+                <span class="material-symbols-outlined text-[22px]">inventory_2</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none">GrosirBox <span class="text-primary">PRO</span></span>
+                <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mt-1">Box-Pcs Engine v2.4</span>
+            </div>
         </div>
 
-        {{-- Navigation Groups --}}
-        <nav class="flex-1 overflow-y-auto px-space-md py-space-md">
-            @foreach ($menuGroups as $group)
-                <div
-                    class="space-y-1 {{ !$loop->first ? 'mt-space-lg pt-space-md border-t border-outline-variant/15' : '' }}">
-                    <div
-                        class="px-3 pb-space-xs font-label-sm text-[11px] font-bold uppercase tracking-wider text-on-surface-variant/70">
-                        {{ $group['heading'] }}
+        {{-- ============ GUDANG ============ --}}
+        <div class="px-margin">
+            <div class="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between cursor-pointer hover:bg-surface-container transition-colors">
+                <div class="flex items-center gap-space-sm">
+                    <div class="w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+                    <div class="flex flex-col">
+                        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Lokasi Gudang</span>
+                        <span class="font-headline-sm text-body-md text-on-surface font-semibold">Gudang Utama JKT</span>
                     </div>
-
-                    @foreach ($group['items'] as $item)
-                        @php
-                            $isActive = request()->routeIs($item['active']);
-                        @endphp
-                        <a href="{{ route($item['route']) }}"
-                            @if ($isActive) aria-current="page" @endif
-                            class="group relative flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl font-headline-sm text-body-sm transition-all
-                                  {{ $isActive
-                                      ? 'bg-primary/15 text-primary font-bold shadow-xs'
-                                      : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-medium' }}">
-
-                            @if ($isActive)
-                                <span
-                                    class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary"></span>
-                            @endif
-
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span
-                                    class="material-symbols-outlined text-[20px] shrink-0 transition-colors {{ $isActive ? 'text-primary' : 'text-on-surface-variant group-hover:text-on-surface' }}">
-                                    {{ $item['icon'] }}
-                                </span>
-                                <span class="truncate">{{ $item['label'] }}</span>
-                            </div>
-
-                            @if (!empty($item['badge']))
-                                <span title="{{ $item['badge']['title'] }}"
-                                    class="px-2 py-0.5 rounded-full border font-label-sm text-[11px] font-bold leading-none shrink-0 {{ $item['badge']['class'] }}">
-                                    {{ $item['badge']['count'] }}
-                                </span>
-                            @endif
-                        </a>
-                    @endforeach
                 </div>
+                <span class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span>
+            </div>
+        </div>
+
+        {{-- ============ MODUL OPERASIONAL ============ --}}
+        <div class="px-margin pt-space-xs">
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider px-space-xs">Modul Operasional</span>
+        </div>
+
+        @php
+            $navItems = [
+                ['path' => 'dashboard',      'icon' => 'space_dashboard',       'label' => 'Dashboard',          'route' => 'dashboard.index',       'perm' => 'dashboard.view'],
+                ['path' => 'master-barang',  'icon' => 'category',              'label' => 'Master Barang',      'route' => 'products.index',        'perm' => 'master-barang.view'],
+                ['path' => 'barang-masuk',   'icon' => 'input',                 'label' => 'Barang Masuk',       'route' => 'incoming-goods.index',  'perm' => 'barang-masuk.view'],
+                ['path' => 'barang-keluar',  'icon' => 'output',                'label' => 'Barang Keluar',      'route' => 'outgoing-goods.index',  'perm' => 'barang-keluar.view'],
+                ['path' => 'stok-barang',    'icon' => 'warehouse',             'label' => 'Stok Barang',        'route' => 'stock.index',           'perm' => 'stok-barang.view'],
+                ['path' => 'buku-tagihan',   'icon' => 'receipt_long',          'label' => 'Buku Tagihan',       'route' => 'receivables.index',     'perm' => 'buku-tagihan.view'],
+                ['path' => 'kas-masuk',      'icon' => 'payments',              'label' => 'Kas Masuk',          'route' => 'cash-ins.index',        'perm' => 'kas-masuk.view'],
+                ['path' => 'kas-keluar',     'icon' => 'account_balance_wallet','label' => 'Kas Keluar',         'route' => 'cash-outs.index',       'perm' => 'kas-keluar.view'],
+            ];
+
+            // Filter hanya menu yang user-nya punya permission
+            $navItems = array_filter($navItems, fn ($item) => auth()->user()?->can($item['perm']));
+        @endphp
+
+        <nav class="px-space-md flex flex-col gap-space-xs overflow-y-auto max-h-[calc(100vh-380px)]">
+            @foreach($navItems as $item)
+                @php
+                    $routePattern = str_replace('.index', '.*', $item['route']);
+                    $isActive = request()->routeIs($routePattern);
+                @endphp
+                <a href="{{ route($item['route']) }}"
+                   class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl transition-all group
+                          {{ $isActive
+                              ? 'bg-primary-container text-on-primary-container font-semibold shadow-[0_4px_16px_rgba(16,185,129,0.25)]'
+                              : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface' }}">
+                    <span class="material-symbols-outlined text-[20px] {{ $isActive ? 'text-on-primary-container' : 'text-on-surface-variant group-hover:text-primary' }} transition-colors">
+                        {{ $item['icon'] }}
+                    </span>
+                    <span class="font-body-md text-body-md">{{ $item['label'] }}</span>
+                </a>
             @endforeach
         </nav>
+
+        {{-- ============ ADMINISTRASI (ADMIN ONLY) ============ --}}
+        @if(auth()->user()->isAdmin())
+            <div class="px-margin pt-space-xs">
+                <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider px-space-xs">Administrasi</span>
+            </div>
+            @php
+                $userAccessActive = request()->routeIs('user-access.*');
+            @endphp
+            <div class="px-space-md">
+                <a href="{{ route('user-access.index') }}"
+                   class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl transition-all group
+                          {{ $userAccessActive
+                              ? 'bg-primary-container text-on-primary-container font-semibold shadow-[0_4px_16px_rgba(16,185,129,0.25)]'
+                              : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface' }}">
+                    <span class="material-symbols-outlined text-[20px] {{ $userAccessActive ? 'text-on-primary-container' : 'text-on-surface-variant group-hover:text-primary' }} transition-colors">
+                        manage_accounts
+                    </span>
+                    <span class="font-body-md text-body-md">User Access</span>
+                    <span class="ml-auto px-1.5 py-0.5 rounded bg-primary/15 text-primary font-label-sm text-[9px] font-bold uppercase">Admin</span>
+                </a>
+            </div>
+        @endif
+
     </div>
 
-    {{-- Footer Status Card --}}
-    <div class="p-space-md border-t border-outline-variant/15 shrink-0">
-        <div class="p-3 rounded-xl bg-surface-container flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse shrink-0"></span>
-                <div class="flex flex-col min-w-0">
-                    <span class="font-label-md text-label-md text-on-surface font-semibold truncate">
-                        Toko Sinar Utama
-                    </span>
-                    {{-- <span class="font-label-sm text-[11px] text-on-surface-variant truncate">
-                        Ledger Box–Pcs Aktif
-                    </span> --}}
+    {{-- ============ OTORITAS AKUN ============ --}}
+    <div class="px-margin pt-space-xs">
+        <div class="p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between">
+            <div class="flex items-center gap-space-sm">
+                <span class="material-symbols-outlined text-primary text-[20px]">shield</span>
+                <div class="flex flex-col">
+                    <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Otoritas Akun</span>
+                    <span class="font-label-md text-label-md text-on-surface capitalize">{{ auth()->user()->role ?? 'Guest' }}</span>
                 </div>
             </div>
-            <span
-                class="px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-mono text-[11px] font-semibold shrink-0">
-                WIB
-            </span>
+            <span class="material-symbols-outlined text-on-surface-variant text-[16px]">lock</span>
         </div>
     </div>
+
 </aside>

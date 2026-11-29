@@ -16,8 +16,7 @@ use Illuminate\Support\Facades\Route;
 // ============ ROOT REDIRECT ============
 Route::get('/', function () {
     if (! auth()->check()) return redirect()->route('login');
-
-    return auth()->user()->hasRole('admin')
+    return auth()->user()->isAdmin()
         ? redirect()->route('dashboard.index')
         : redirect()->route('products.index');
 });
