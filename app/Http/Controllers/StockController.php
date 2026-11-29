@@ -12,7 +12,9 @@ class StockController extends Controller
 {
     public function index(Request $request)
     {
-        $subqueries = [
+        $isOperator = $request->user()?->isOperator() ?? false;
+
+        $subqueries = $isOperator ? [] : [
             'last_price_box' => IncomingTransaction::select('price_per_box')
                 ->whereColumn('product_id', 'products.id')
                 ->orderByDesc('received_at')
@@ -32,7 +34,7 @@ class StockController extends Controller
 
         $allProducts = Product::active()
             ->with('category')
-            ->addSelect($subqueries)
+            ->when(!empty($subqueries), fn($q) => $q->addSelect($subqueries))
             ->get();
 
         $totalAssetValue = 0.0;
@@ -44,9 +46,12 @@ class StockController extends Controller
             $ratio = max(1, (int) $p->box_pcs_ratio);
             $threshold = max(1, (int) ($p->min_stock_box ?? 10));
             $boxFloat = $p->stock_pcs / $ratio;
-            $priceBox = (float) ($p->last_price_box ?? 0);
 
-            $totalAssetValue += $boxFloat * $priceBox;
+            if (!$isOperator) {
+                $priceBox = (float) ($p->last_price_box ?? 0);
+                $totalAssetValue += $boxFloat * $priceBox;
+            }
+
             $totalVolumeBox += intdiv((int) $p->stock_pcs, $ratio);
             $totalVolumePcs += (int) $p->stock_pcs;
 
@@ -60,8 +65,8 @@ class StockController extends Controller
         }
 
         $today = now('Asia/Jakarta')->toDateString();
-        $todayInBox = (int) IncomingTransaction::whereDate('received_at', $today)->sum('box_qty');
-        $todayOutBox = (int) OutgoingTransaction::whereDate('sold_at', $today)->sum('box_qty');
+        $todayInBox = $isOperator ? 0 : (int) IncomingTransaction::whereDate('received_at', $today)->sum('box_qty');
+        $todayOutBox = $isOperator ? 0 : (int) OutgoingTransaction::whereDate('sold_at', $today)->sum('box_qty');
 
         $kpi = [
             'total_sku' => $allProducts->count(),
@@ -82,15 +87,30 @@ class StockController extends Controller
 
         $cat = $request->input('category', 'all');
         $sort = $request->input('sort', 'stok_asc');
+        if ($isOperator && $sort === 'nilai_desc') {
+            $sort = 'stok_asc';
+        }
 
-        $products = $this->buildFilteredQuery($request, $status, $cat, $sort, $subqueries)
+        $products = $this->buildFilteredQuery($request, $status, $cat, $sort, $subqueries, $isOperator)
             ->paginate(12)
             ->withQueryString();
 
         $categories = Category::withCount(['products' => fn($q) => $q->active()])->orderBy('name')->get();
         $productOptions = $allProducts->sortBy('name')->values();
 
-        return view('stock.index', compact(
+        $viewPrefix = $isOperator ? 'operator.stock' : 'stock';
+
+        if ($request->ajax()) {
+            $fmt = fn($n) => 'Rp ' . number_format((int) $n, 0, ',', '.');
+            $num = fn($n) => number_format((int) $n, 0, ',', '.');
+
+            return response()->json([
+                'tbody' => view("{$viewPrefix}.partials.table-body", compact('products', 'fmt', 'num'))->render(),
+                'pagination' => view("{$viewPrefix}.partials.pagination", compact('products'))->render(),
+            ]);
+        }
+
+        return view("{$viewPrefix}.index", compact(
             'kpi',
             'products',
             'categories',
@@ -121,25 +141,34 @@ class StockController extends Controller
         return redirect()->route('stock.index')->with('success', $msg);
     }
 
-    public function mutations(Product $product)
+    public function mutations(Request $request, Product $product)
     {
+        $isOperator = $request->user()?->isOperator() ?? false;
+
         $incoming = IncomingTransaction::with('supplier')
             ->where('product_id', $product->id)
             ->orderByDesc('received_at')
             ->orderByDesc('id')
             ->limit(25)
             ->get()
-            ->map(fn($trx) => [
-                'type' => 'MASUK',
-                'ref_no' => $trx->no_faktur,
-                'date' => $trx->received_at?->format('d M Y') ?? '-',
-                'sort_date' => ($trx->received_at?->format('Y-m-d') ?? '1970-01-01') . ' ' . ($trx->created_at?->format('H:i:s') ?? '00:00:00'),
-                'party' => $trx->supplier?->name ?? 'Supplier',
-                'box_qty' => (int) $trx->box_qty,
-                'total_pcs' => (int) $trx->total_pcs,
-                'unit_price' => (int) $trx->price_per_box,
-                'subtotal' => (int) $trx->subtotal,
-            ]);
+            ->map(function ($trx) use ($isOperator) {
+                $row = [
+                    'type' => 'MASUK',
+                    'ref_no' => $trx->no_faktur,
+                    'date' => $trx->received_at?->format('d M Y') ?? '-',
+                    'sort_date' => ($trx->received_at?->format('Y-m-d') ?? '1970-01-01') . ' ' . ($trx->created_at?->format('H:i:s') ?? '00:00:00'),
+                    'party' => $trx->supplier?->name ?? 'Supplier',
+                    'box_qty' => (int) $trx->box_qty,
+                    'total_pcs' => (int) $trx->total_pcs,
+                ];
+
+                if (!$isOperator) {
+                    $row['unit_price'] = (int) $trx->price_per_box;
+                    $row['subtotal'] = (int) $trx->subtotal;
+                }
+
+                return $row;
+            });
 
         $outgoing = OutgoingTransaction::with('customer')
             ->where('product_id', $product->id)
@@ -147,17 +176,24 @@ class StockController extends Controller
             ->orderByDesc('id')
             ->limit(25)
             ->get()
-            ->map(fn($trx) => [
-                'type' => 'KELUAR',
-                'ref_no' => $trx->no_invoice,
-                'date' => $trx->sold_at?->format('d M Y') ?? '-',
-                'sort_date' => ($trx->sold_at?->format('Y-m-d') ?? '1970-01-01') . ' ' . ($trx->created_at?->format('H:i:s') ?? '00:00:00'),
-                'party' => $trx->customer?->name ?? 'Pelanggan Grosir',
-                'box_qty' => (int) $trx->box_qty,
-                'total_pcs' => (int) $trx->total_pcs,
-                'unit_price' => (int) $trx->sell_per_box,
-                'subtotal' => (int) $trx->subtotal,
-            ]);
+            ->map(function ($trx) use ($isOperator) {
+                $row = [
+                    'type' => 'KELUAR',
+                    'ref_no' => $trx->no_invoice,
+                    'date' => $trx->sold_at?->format('d M Y') ?? '-',
+                    'sort_date' => ($trx->sold_at?->format('Y-m-d') ?? '1970-01-01') . ' ' . ($trx->created_at?->format('H:i:s') ?? '00:00:00'),
+                    'party' => $trx->customer?->name ?? 'Pelanggan Grosir',
+                    'box_qty' => (int) $trx->box_qty,
+                    'total_pcs' => (int) $trx->total_pcs,
+                ];
+
+                if (!$isOperator) {
+                    $row['unit_price'] = (int) $trx->sell_per_box;
+                    $row['subtotal'] = (int) $trx->subtotal;
+                }
+
+                return $row;
+            });
 
         $history = $incoming->concat($outgoing)
             ->sortByDesc('sort_date')
@@ -183,7 +219,9 @@ class StockController extends Controller
 
     public function export(Request $request)
     {
-        $subqueries = [
+        $isOperator = $request->user()?->isOperator() ?? false;
+
+        $subqueries = $isOperator ? [] : [
             'last_price_box' => IncomingTransaction::select('price_per_box')
                 ->whereColumn('product_id', 'products.id')
                 ->orderByDesc('received_at')
@@ -197,15 +235,18 @@ class StockController extends Controller
         }
         $cat = $request->input('category', 'all');
         $sort = $request->input('sort', 'stok_asc');
+        if ($isOperator && $sort === 'nilai_desc') {
+            $sort = 'stok_asc';
+        }
 
-        $products = $this->buildFilteredQuery($request, $status, $cat, $sort, $subqueries)->get();
+        $products = $this->buildFilteredQuery($request, $status, $cat, $sort, $subqueries, $isOperator)->get();
         $filename = 'laporan-stok-gudang-' . now('Asia/Jakarta')->format('Ymd-His') . '.csv';
 
-        return response()->streamDownload(function () use ($products) {
+        return response()->streamDownload(function () use ($products, $isOperator) {
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($handle, [
+            $headers = [
                 'SKU',
                 'Nama Barang',
                 'Kategori',
@@ -214,10 +255,16 @@ class StockController extends Controller
                 'Sisa Stok (Box Utuh)',
                 'Sisa Eceran (Pcs)',
                 'Total Stok (Pcs)',
-                'HPP Terakhir / Box (Rp)',
-                'Estimasi Nilai Aset (Rp)',
-                'Status Stok',
-            ], ';');
+            ];
+
+            if (!$isOperator) {
+                $headers[] = 'HPP Terakhir / Box (Rp)';
+                $headers[] = 'Estimasi Nilai Aset (Rp)';
+            }
+
+            $headers[] = 'Status Stok';
+
+            fputcsv($handle, $headers, ';');
 
             foreach ($products as $p) {
                 $ratio = max(1, (int) $p->box_pcs_ratio);
@@ -225,12 +272,10 @@ class StockController extends Controller
                 $boxUtuh = intdiv((int) $p->stock_pcs, $ratio);
                 $sisaPcs = (int) $p->stock_pcs % $ratio;
                 $boxFloat = $p->stock_pcs / $ratio;
-                $hppBox = (float) ($p->last_price_box ?? 0);
-                $aset = (int) round($boxFloat * $hppBox);
 
                 $stLabel = $p->stock_pcs <= 0 ? 'HABIS' : ($boxFloat <= $threshold ? 'MENIPIS' : 'AMAN');
 
-                fputcsv($handle, [
+                $row = [
                     $p->sku,
                     $p->name,
                     $p->category?->name ?? '-',
@@ -239,10 +284,18 @@ class StockController extends Controller
                     $boxUtuh,
                     $sisaPcs,
                     (int) $p->stock_pcs,
-                    (int) $hppBox,
-                    $aset,
-                    $stLabel,
-                ], ';');
+                ];
+
+                if (!$isOperator) {
+                    $hppBox = (float) ($p->last_price_box ?? 0);
+                    $aset = (int) round($boxFloat * $hppBox);
+                    $row[] = (int) $hppBox;
+                    $row[] = $aset;
+                }
+
+                $row[] = $stLabel;
+
+                fputcsv($handle, $row, ';');
             }
 
             fclose($handle);
@@ -251,14 +304,14 @@ class StockController extends Controller
         ]);
     }
 
-    private function buildFilteredQuery(Request $request, string $status, string $cat, string $sort, array $subqueries)
+    private function buildFilteredQuery(Request $request, string $status, string $cat, string $sort, array $subqueries, bool $isOperator = false)
     {
         $lastPriceSub = '(SELECT price_per_box FROM incoming_transactions WHERE product_id = products.id ORDER BY received_at DESC, id DESC LIMIT 1)';
         $safeRatioSql = '(CASE WHEN box_pcs_ratio > 0 THEN box_pcs_ratio ELSE 1 END)';
 
         $query = Product::active()
             ->with('category')
-            ->addSelect($subqueries);
+            ->when(!empty($subqueries), fn($q) => $q->addSelect($subqueries));
 
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(function ($q) use ($search) {
@@ -284,7 +337,9 @@ class StockController extends Controller
 
         match ($sort) {
             'stok_desc' => $query->orderByDesc('stock_pcs'),
-            'nilai_desc' => $query->orderByRaw("((stock_pcs * 1.0 / {$safeRatioSql}) * COALESCE({$lastPriceSub}, 0)) DESC"),
+            'nilai_desc' => $isOperator
+            ? $query->orderBy('stock_pcs')->orderBy('name')
+            : $query->orderByRaw("((stock_pcs * 1.0 / {$safeRatioSql}) * COALESCE({$lastPriceSub}, 0)) DESC"),
             'mutasi' => $query->orderByRaw("(CASE WHEN {$lastInSql} >= {$lastOutSql} THEN {$lastInSql} ELSE {$lastOutSql} END) DESC"),
             'nama_asc' => $query->orderBy('name'),
             default => $query->orderBy('stock_pcs')->orderBy('name'),
