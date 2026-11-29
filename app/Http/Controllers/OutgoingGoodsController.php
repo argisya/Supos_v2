@@ -7,6 +7,7 @@ use App\Models\IncomingTransaction;
 use App\Models\OutgoingTransaction;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -171,6 +172,8 @@ class OutgoingGoodsController extends Controller
             ];
         });
 
+        Cache::forget('supos_sidebar_badges_v1');
+
         return redirect()
             ->route('outgoing-goods.index')
             ->with('success', "Faktur {$result['no_invoice']} tersimpan. Stok -{$result['total_pcs']} Pcs, laba Rp " . number_format($result['profit'], 0, ',', '.') . '.');
@@ -189,6 +192,8 @@ class OutgoingGoodsController extends Controller
         DB::transaction(function () use ($transaction) {
             $transaction->delete();
         });
+
+        Cache::forget('supos_sidebar_badges_v1');
 
         return redirect()
             ->route('outgoing-goods.index')

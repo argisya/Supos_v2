@@ -83,39 +83,6 @@
             <span id="themeIcon" class="material-symbols-outlined text-[20px]">light_mode</span>
         </button>
     </div>
-
-    <div class="relative" x-data="{ open: false }">
-        <button type="button" @click="open = !open"
-                class="flex items-center gap-space-sm cursor-pointer group">
-            <div class="flex flex-col text-right">
-                <span class="font-headline-sm text-body-sm text-on-surface leading-tight">{{ auth()->user()->name }}</span>
-                <span class="font-label-sm text-label-sm text-primary uppercase font-bold">{{ auth()->user()->role }}</span>
-            </div>
-            <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary font-headline-sm">
-                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-            </div>
-        </button>
-
-        <div x-show="open" @click.away="open = false" x-transition x-cloak
-            class="absolute right-0 top-full mt-2 w-64 bg-surface-container-low rounded-xl shadow-2xl border border-outline-variant/30 overflow-hidden z-50">
-            <div class="p-space-md bg-surface-container border-b border-surface-container-highest">
-                <div class="flex flex-col">
-                    <span class="font-headline-sm text-on-surface font-bold">{{ auth()->user()->name }}</span>
-                    <span class="font-label-sm text-on-surface-variant">{{ auth()->user()->email }}</span>
-                    <span class="mt-1 inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label-sm uppercase font-bold">
-                        {{ auth()->user()->primary_role() }}
-                    </span>
-                </div>
-            </div>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="w-full px-space-md py-space-sm hover:bg-error/10 text-error text-left flex items-center gap-2 transition-colors text-body-sm font-semibold">
-                    <span class="material-symbols-outlined text-[18px]">logout</span>
-                    <span>Keluar Sistem</span>
-                </button>
-            </form>
-        </div>
-    </div>
 </header>
 
 <script>

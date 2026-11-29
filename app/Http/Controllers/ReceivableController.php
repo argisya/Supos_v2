@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\OutgoingTransaction;
 use App\Models\ReceivablePayment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -200,6 +201,8 @@ class ReceivableController extends Controller
             throw $e;
         }
 
+        Cache::forget('supos_sidebar_badges_v1');
+
         return redirect()
             ->route('receivables.index')
             ->with('success', 'Pembayaran Rp ' . number_format($data['amount'], 0, ',', '.') . " untuk {$transaction->no_invoice} berhasil dicatat. Kas Masuk otomatis ter-update.");
@@ -213,6 +216,8 @@ class ReceivableController extends Controller
         DB::transaction(function () use ($payment) {
             $payment->delete();
         });
+
+        Cache::forget('supos_sidebar_badges_v1');
 
         return redirect()
             ->route('receivables.index')

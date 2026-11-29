@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -223,6 +224,8 @@ class IncomingGoodsController extends Controller
             return [$totalPcs, $noFaktur];
         });
 
+        Cache::forget('supos_sidebar_badges_v1');
+
         return redirect()
             ->route('incoming-goods.index')
             ->with('success', "Faktur {$noFaktur} tersimpan. Stok bertambah " . number_format($totalPcs, 0, ',', '.') . ' Pcs.');
@@ -239,6 +242,8 @@ class IncomingGoodsController extends Controller
         } catch (RuntimeException $e) {
             return back()->withErrors(['error' => $e->getMessage()]);
         }
+
+        Cache::forget('supos_sidebar_badges_v1');
 
         return redirect()
             ->route('incoming-goods.index')
@@ -268,6 +273,8 @@ class IncomingGoodsController extends Controller
                 $trx->save();
             }
         });
+
+        Cache::forget('supos_sidebar_badges_v1');
 
         return redirect()
             ->route('incoming-goods.index')

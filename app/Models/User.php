@@ -24,7 +24,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password'          => 'hashed',
+            'password' => 'hashed',
         ];
     }
 
@@ -64,5 +64,31 @@ class User extends Authenticatable
         }
 
         return $result;
+    }
+
+    /**
+     * Tentukan URL rute pertama yang diizinkan untuk user berdasarkan permission.
+     */
+    public function firstAllowedRoute(): string
+    {
+        $candidates = [
+            ['route' => 'dashboard.index', 'perm' => 'dashboard.view'],
+            ['route' => 'products.index', 'perm' => 'master-barang.view'],
+            ['route' => 'stock.index', 'perm' => 'stok-barang.view'],
+            ['route' => 'incoming-goods.index', 'perm' => 'barang-masuk.view'],
+            ['route' => 'outgoing-goods.index', 'perm' => 'barang-keluar.view'],
+            ['route' => 'receivables.index', 'perm' => 'buku-tagihan.view'],
+            ['route' => 'cash-ins.index', 'perm' => 'kas-masuk.view'],
+            ['route' => 'cash-outs.index', 'perm' => 'kas-keluar.view'],
+            ['route' => 'user-access.index', 'perm' => 'user-access.view'],
+        ];
+
+        foreach ($candidates as $item) {
+            if (\Illuminate\Support\Facades\Route::has($item['route']) && $this->can($item['perm'])) {
+                return route($item['route']);
+            }
+        }
+
+        return url('/');
     }
 }

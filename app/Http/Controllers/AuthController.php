@@ -15,18 +15,17 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email'    => 'required|email',
+            'email' => 'required|email',
             'password' => 'required|string',
         ]);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            // Redirect berdasarkan role
             $user = Auth::user();
-            $target = $user->isAdmin()
-                ? route('dashboard.index')
-                : route('products.index');
+            $target = method_exists($user, 'firstAllowedRoute')
+                ? $user->firstAllowedRoute()
+                : ($user->isAdmin() ? route('dashboard.index') : route('products.index'));
 
             return redirect()->intended($target);
         }
