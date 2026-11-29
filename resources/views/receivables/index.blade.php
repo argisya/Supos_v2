@@ -59,6 +59,11 @@
                         <span class="material-symbols-outlined text-[18px] text-tertiary">download</span>
                         <span>Export Laporan (CSV)</span>
                     </a>
+                    <button type="button" onclick="openAddCustomerModal()"
+                            class="h-10 px-space-md rounded-xl bg-surface-container-high hover:bg-surface-bright text-on-surface font-headline-sm text-body-sm flex items-center gap-space-xs transition-colors shadow-sm">
+                        <span class="material-symbols-outlined text-[18px] text-primary">person_add</span>
+                        <span>+ Pelanggan Baru</span>
+                    </button>
                     <button type="button" onclick="openWaReminderModal()"
                         class="h-10 px-space-md rounded-xl bg-surface-container-high hover:bg-surface-bright text-on-surface font-headline-sm text-body-sm flex items-center gap-space-xs transition-colors shadow-sm whitespace-nowrap relative">
                         <span class="material-symbols-outlined text-[18px] text-primary">chat</span>
@@ -562,25 +567,36 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="py-space-md px-space-md align-middle text-center">
-                                    <div class="flex flex-col items-center gap-0.5">
-                                        <span
-                                            class="font-headline-sm text-body-md font-bold text-on-surface">{{ $trx->customer->name }}</span>
+                                <td class="py-space-md px-space-md align-top">
+                                    <div class="flex flex-col gap-0.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-headline-sm text-body-md font-bold text-on-surface">{{ $trx->customer->name }}</span>
+
+                                            {{-- Tombol Edit/Set Kontak --}}
+                                            <button type="button"
+                                                    onclick="openEditContactModal(
+                                                        {{ $trx->customer->id }},
+                                                        '{{ addslashes($trx->customer->name) }}',
+                                                        '{{ addslashes($trx->customer->pic_name ?? '') }}',
+                                                        '{{ $trx->customer->phone ?? '' }}'
+                                                    )"
+                                                    class="p-0.5 rounded hover:bg-surface-container-high transition-colors {{ $trx->customer->phone ? 'text-on-surface-variant/70 hover:text-primary' : 'text-error hover:bg-error/10' }}"
+                                                    title="{{ $trx->customer->phone ? 'Edit Kontak' : 'Set Kontak Sekarang' }}">
+                                                <span class="material-symbols-outlined text-[14px]">{{ $trx->customer->phone ? 'edit' : 'add_phone' }}</span>
+                                            </button>
+                                        </div>
                                         <span class="font-body-sm text-body-sm text-on-surface-variant">
-                                            PIC: {{ $trx->customer->pic_name ?? '—' }} •
-                                            {{ $trx->customer->phone ?? '—' }}
+                                            PIC: {{ $trx->customer->pic_name ?? '—' }} • {{ $trx->customer->phone ?? '—' }}
                                         </span>
-                                        <div class="flex items-center justify-center gap-space-xs mt-1 flex-wrap">
-                                            <span
-                                                class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm font-semibold">Batas
-                                                Kredit: {{ $fmtJt($trx->customer->credit_limit) }}</span>
-                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Sisa Limit:
-                                                {{ $fmtJt($trx->customer->available_credit) }}</span>
-                                            @if ($isOverdue)
-                                                <span
-                                                    class="px-2 py-0.5 rounded-full bg-error/15 text-error font-label-sm text-[11px] font-bold">Kredit
-                                                    Dikunci</span>
-                                            @endif
+                                        @if(! $trx->customer->phone)
+                                            <span class="inline-flex items-center gap-1 text-[10px] text-error font-semibold mt-0.5">
+                                                <span class="material-symbols-outlined text-[12px]">info</span>
+                                                Nomor HP belum di-set — WA reminder nonaktif
+                                            </span>
+                                        @endif
+                                        <div class="flex items-center gap-space-xs mt-1 flex-wrap">
+                                            <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-label-sm font-semibold">Plafon: {{ $fmtJt($trx->customer->credit_limit) }}</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Sisa Kuota: {{ $fmtJt($trx->customer->available_credit) }}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -739,6 +755,160 @@
     @include('receivables.partials.modals')
 
 @endsection
+
+{{-- ============ MODAL: EDIT KONTAK CUSTOMER ============ --}}
+<div id="editContactModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-space-md">
+    <div class="w-full max-w-md rounded-2xl bg-surface-container-low shadow-2xl overflow-hidden">
+        <div class="p-space-md bg-surface-container flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+                <div class="w-8 h-8 rounded-lg bg-primary/20 text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[20px]">contact_phone</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-headline-sm text-body-md font-bold text-on-surface">Set Kontak WhatsApp</span>
+                    <span id="editContactCustomerName" class="font-label-sm text-on-surface-variant">—</span>
+                </div>
+            </div>
+            <button type="button" onclick="closeModal('editContactModal')"
+                    class="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface-variant flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <form id="editContactForm" method="POST" class="p-space-lg flex flex-col gap-space-md">
+            @csrf
+            @method('PATCH')
+
+            <div class="flex flex-col gap-1">
+                <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Nama PIC (Penanggung Jawab)</label>
+                <input name="pic_name" id="editContactPic" type="text" maxlength="100"
+                       placeholder="Contoh: Cak Romli"
+                       class="w-full h-10 px-space-md rounded-xl bg-surface-container text-on-surface font-body-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">
+                    Nomor WhatsApp / HP <span class="text-error">*</span>
+                </label>
+                <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 font-label-md text-on-surface-variant">+62</span>
+                    <input name="phone" id="editContactPhone" type="tel" maxlength="20"
+                           placeholder="812-3456-7890"
+                           class="w-full h-10 pl-12 pr-space-md rounded-xl bg-surface-container text-on-surface font-label-md font-bold focus:outline-none focus:ring-1 focus:ring-primary" />
+                </div>
+                <span class="text-[10px] text-on-surface-variant">
+                    Format bebas: <code class="text-primary">0812-3456-7890</code>, <code class="text-primary">+62812...</code>, atau <code class="text-primary">812...</code> — sistem auto-normalize ke <code>62xxx</code>.
+                </span>
+            </div>
+
+            <div class="p-space-sm rounded-xl bg-surface-container flex items-start gap-space-xs">
+                <span class="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">info</span>
+                <p class="font-body-sm text-on-surface-variant leading-snug">
+                    Setelah disimpan, tombol <strong class="text-primary">WA Reminder</strong> akan aktif di baris tagihan pelanggan ini.
+                </p>
+            </div>
+
+            <div class="pt-space-sm flex items-center justify-end gap-space-sm border-t border-surface-container-highest">
+                <button type="button" onclick="closeModal('editContactModal')"
+                        class="h-10 px-space-md rounded-xl bg-surface-container-high hover:bg-surface-bright text-on-surface font-headline-sm text-body-sm">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="h-10 px-space-lg rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-headline-sm text-body-sm font-bold flex items-center gap-space-xs">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    <span>Simpan Kontak</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- ============ MODAL: TAMBAH PELANGGAN BARU ============ --}}
+<div id="addCustomerModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-space-md">
+    <div class="w-full max-w-lg rounded-2xl bg-surface-container-low shadow-2xl overflow-hidden">
+        <div class="p-space-md bg-surface-container flex items-center justify-between">
+            <div class="flex items-center gap-space-xs">
+                <div class="w-8 h-8 rounded-lg bg-primary/20 text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[20px]">person_add</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-headline-sm text-body-md font-bold text-on-surface">Tambah Pelanggan Baru</span>
+                    <span class="font-label-sm text-on-surface-variant">Data Toko / Mitra Grosir</span>
+                </div>
+            </div>
+            <button type="button" onclick="closeModal('addCustomerModal')"
+                    class="w-8 h-8 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface-variant flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <form action="{{ route('customers.store') }}" method="POST" class="p-space-lg flex flex-col gap-space-md">
+            @csrf
+
+            <div class="flex flex-col gap-1">
+                <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">
+                    Nama Toko / Pelanggan <span class="text-error">*</span>
+                </label>
+                <input name="name" type="text" required maxlength="100"
+                       placeholder="Contoh: Warung Bu Siti"
+                       class="w-full h-10 px-space-md rounded-xl bg-surface-container text-on-surface font-body-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                <div class="flex flex-col gap-1">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Tipe Mitra</label>
+                    <select name="type" class="w-full h-10 px-space-md rounded-xl bg-surface-container text-on-surface font-body-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                        <option value="Warung Kelontong">Warung Kelontong</option>
+                        <option value="Mitra Grosir">Mitra Grosir</option>
+                        <option value="Mitra Retail">Mitra Retail</option>
+                        <option value="Mitra Pasar Induk">Mitra Pasar Induk</option>
+                        <option value="Grosir Semi-Modern">Grosir Semi-Modern</option>
+                        <option value="Minimarket">Minimarket</option>
+                        <option value="Distributor Cabang">Distributor Cabang</option>
+                        <option value="Non-Member (Tunai)">Non-Member (Tunai)</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Plafon Kredit (Rp)</label>
+                    <input name="credit_limit" type="number" min="0" step="100000" value="0"
+                           class="w-full h-10 px-space-md rounded-xl bg-surface-container text-on-surface font-mono font-bold focus:outline-none focus:ring-1 focus:ring-primary" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                <div class="flex flex-col gap-1">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Nama PIC</label>
+                    <input name="pic_name" type="text" maxlength="100"
+                           placeholder="Contoh: Bu Siti"
+                           class="w-full h-10 px-space-md rounded-xl bg-surface-container text-on-surface font-body-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">No. WhatsApp / HP</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 font-label-md text-on-surface-variant">+62</span>
+                        <input name="phone" type="tel" maxlength="20"
+                               placeholder="812-3456-7890"
+                               class="w-full h-10 pl-12 pr-space-md rounded-xl bg-surface-container text-on-surface font-label-md font-bold focus:outline-none focus:ring-1 focus:ring-primary" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-space-sm flex items-center justify-end gap-space-sm border-t border-surface-container-highest">
+                <button type="button" onclick="closeModal('addCustomerModal')"
+                        class="h-10 px-space-md rounded-xl bg-surface-container-high hover:bg-surface-bright text-on-surface font-headline-sm text-body-sm">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="h-10 px-space-lg rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-headline-sm text-body-sm font-bold flex items-center gap-space-xs">
+                    <span class="material-symbols-outlined text-[18px]">save</span>
+                    <span>Simpan Pelanggan</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 @push('scripts')
     <script>

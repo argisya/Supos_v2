@@ -8,6 +8,7 @@ use App\Http\Controllers\OutgoingGoodsController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReceivableController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\CustomerController;
 use Illuminate\Support\Facades\Route;
 
 // ========== DASHBOARD ==========
@@ -71,3 +72,7 @@ Route::get('/cash-outs/{cashOut}/receipt', [CashOutController::class, 'receipt']
 Route::post('/cash-outs', [CashOutController::class, 'store'])->name('cash-outs.store');
 Route::post('/cash-outs/pay-supplier/{transaction}', [CashOutController::class, 'paySupplier'])->name('cash-outs.pay-supplier');
 Route::delete('/cash-outs/{cashOut}', [CashOutController::class, 'destroy'])->name('cash-outs.destroy');
+
+// Customer
+Route::post('/customers',                        [CustomerController::class, 'store'])->name('customers.store');
+Route::patch('/customers/{customer}/contact',    [CustomerController::class, 'updateContact'])->name('customers.update-contact');

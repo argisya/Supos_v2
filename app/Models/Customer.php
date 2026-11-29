@@ -29,7 +29,13 @@ class Customer extends Model
     public function getWhatsappNumberAttribute(): ?string
     {
         if (! $this->phone) return null;
+
         $digits = preg_replace('/[^0-9]/', '', $this->phone);
+
+        if (str_starts_with($digits, '62')) {
+            return $digits; 
+        }
+
         return '62' . ltrim($digits, '0');
     }
 }
