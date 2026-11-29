@@ -16,6 +16,16 @@ use RuntimeException;
 
 class IncomingGoodsController extends Controller
 {
+    private function isOperator(): bool
+    {
+        return strtolower((string) (auth()->user()->role ?? '')) === 'operator';
+    }
+
+    private function viewPrefix(): string
+    {
+        return $this->isOperator() ? 'operator.' : '';
+    }
+
     public function index(Request $request)
     {
         $nowWib = now('Asia/Jakarta');
@@ -94,12 +104,27 @@ class IncomingGoodsController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // AJAX Live Search / Filter Response (Tanpa auto-restart halaman)
+        if ($request->ajax() || $request->boolean('ajax')) {
+            $prefix = $this->viewPrefix();
+
+            return response()->json([
+                'tbody' => view($prefix . 'incoming-goods.partials.table-body', compact('transactions'))->render(),
+                'pagination' => view($prefix . 'incoming-goods.partials.pagination-bar', compact('transactions'))->render(),
+                'counts' => [
+                    'total' => $kpi['total_count'],
+                    'lunas' => $kpi['lunas_all'],
+                    'tempo' => $kpi['tempo_all'],
+                ],
+            ]);
+        }
+
         $selectedProductId = $request->integer('product_id') ?: null;
         $nextNoFaktur = IncomingTransaction::generateNoFaktur(
             old('received_at', $nowWib->toDateString())
         );
 
-        return view('incoming-goods.index', compact(
+        return view($this->viewPrefix() . 'incoming-goods.index', compact(
             'kpi',
             'suppliers',
             'accounts',
@@ -192,7 +217,7 @@ class IncomingGoodsController extends Controller
         ], [
             'due_date.required_if' => 'Tanggal jatuh tempo wajib diisi untuk pembayaran tempo.',
             'due_date.after_or_equal' => 'Tanggal jatuh tempo tidak boleh sebelum tanggal masuk gudang.',
-            'price_per_box.min' => 'Harga modal per box minimal Rp 1.',
+            'price_per_box.min' => 'Harga beli per box minimal Rp 1.',
         ]);
 
         [$totalPcs, $noFaktur] = DB::transaction(function () use ($data): array {
@@ -252,6 +277,10 @@ class IncomingGoodsController extends Controller
 
     public function payNow(Request $request, IncomingTransaction $transaction)
     {
+        if ($this->isOperator()) {
+            abort(403, 'Operator tidak memiliki akses pelunasan utang supplier.');
+        }
+
         if ($transaction->payment_status === 'lunas') {
             return back()->with('success', "Faktur {$transaction->no_faktur} sudah berstatus LUNAS.");
         }
@@ -283,6 +312,10 @@ class IncomingGoodsController extends Controller
 
     public function export(Request $request)
     {
+        if ($this->isOperator()) {
+            abort(403, 'Operator tidak memiliki akses export rekap modal.');
+        }
+
         $transactions = $this->buildFilteredQuery($request)
             ->orderByDesc('received_at')
             ->orderByDesc('id')
