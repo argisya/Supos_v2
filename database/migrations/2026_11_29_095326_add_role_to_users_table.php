@@ -12,13 +12,18 @@ return new class extends Migration {
             $table->string('role', 50)->default('operator')->after('email')->index();
         });
 
-        // Backfill: ambil role dari Spatie untuk user yang sudah ada
-        DB::statement('
-            UPDATE users u
-            LEFT JOIN model_has_roles mhr ON mhr.model_id = u.id AND mhr.model_type = ?
-            LEFT JOIN roles r ON r.id = mhr.role_id
-            SET u.role = COALESCE(r.name, "operator")
-        ', [\App\Models\User::class]);
+        // Backfill kompatibel PostgreSQL & MySQL
+        DB::statement("
+            UPDATE users
+            SET role = COALESCE((
+                SELECT r.name
+                FROM model_has_roles mhr
+                JOIN roles r ON r.id = mhr.role_id
+                WHERE mhr.model_id = users.id
+                  AND mhr.model_type = ?
+                LIMIT 1
+            ), 'operator')
+        ", [\App\Models\User::class]);
     }
 
     public function down(): void
