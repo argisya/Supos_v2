@@ -138,7 +138,7 @@
             </form>
 
             {{-- Akun Demo (1-Klik Isi untuk Pengujian Role) --}}
-            {{-- <div class="mt-6 pt-5 border-t border-surface-container-highest">
+            <div class="mt-6 pt-5 border-t border-surface-container-highest">
                 <div
                     class="p-3 rounded-xl bg-surface-container/80 border border-outline-variant/15 flex flex-col gap-2">
                     <div class="flex items-center justify-between">
@@ -175,7 +175,7 @@
                         </button>
                     </div>
                 </div>
-            </div> --}}
+            </div>
         </div>
 
         {{-- Footer --}}
