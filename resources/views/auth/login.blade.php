@@ -35,12 +35,6 @@
 <body
     class="bg-background font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col justify-center items-center p-space-md relative overflow-x-hidden">
 
-    {{-- Ambient background glow --}}
-    <div class="fixed -top-24 right-1/4 w-96 h-96 bg-primary-container/15 rounded-full blur-3xl pointer-events-none">
-    </div>
-    <div class="fixed -bottom-24 left-1/4 w-96 h-96 bg-tertiary-container/10 rounded-full blur-3xl pointer-events-none">
-    </div>
-
     {{-- Theme Toggle (Pojok Kanan Atas) --}}
     <button type="button" onclick="toggleTheme()" title="Ganti Tema Gelap / Terang"
         class="fixed top-4 right-4 z-20 w-10 h-10 rounded-xl bg-surface-container-low/90 backdrop-blur border border-outline-variant/25 flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary/40 shadow-sm transition-all cursor-pointer">
@@ -51,7 +45,7 @@
         {{-- Header & Brand --}}
         <div class="flex flex-col items-center gap-3 mb-6">
             <div
-                class="w-14 h-14 rounded-2xl bg-primary-container/20 border border-primary/25 flex items-center justify-center text-primary shadow-[0_8px_28px_rgba(16,185,129,0.22)]">
+                class="w-14 h-14 rounded-2xl bg-primary-container/20 border border-primary/25 flex items-center justify-center text-primary">
                 <span class="material-symbols-outlined text-[30px]">inventory_2</span>
             </div>
             <div class="text-center">
@@ -65,8 +59,7 @@
         </div>
 
         {{-- Card Login --}}
-        <div
-            class="bg-surface-container-low/95 backdrop-blur rounded-2xl p-6 sm:p-8 shadow-xl border border-outline-variant/25">
+        <div class="bg-surface-container-low rounded-2xl p-6 sm:p-8 shadow-xl border border-outline-variant/25">
 
             <div class="mb-6">
                 <h2 class="font-headline-md text-xl text-on-surface font-bold">Selamat Datang</h2>
@@ -138,14 +131,14 @@
 
                 {{-- Submit Button --}}
                 <button type="submit" id="loginSubmitBtn"
-                    class="w-full h-11 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-headline-sm text-body-md font-bold flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(16,185,129,0.28)] hover:shadow-[0_8px_26px_rgba(16,185,129,0.42)] transition-all active:scale-[0.99] mt-1 cursor-pointer">
+                    class="w-full h-11 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-headline-sm text-body-md font-bold flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99] mt-1 cursor-pointer">
                     <span class="material-symbols-outlined text-[20px]" id="loginSubmitIcon">login</span>
                     <span id="loginSubmitText">Masuk ke Sistem</span>
                 </button>
             </form>
 
             {{-- Akun Demo (1-Klik Isi untuk Pengujian Role) --}}
-            <div class="mt-6 pt-5 border-t border-surface-container-highest">
+            {{-- <div class="mt-6 pt-5 border-t border-surface-container-highest">
                 <div
                     class="p-3 rounded-xl bg-surface-container/80 border border-outline-variant/15 flex flex-col gap-2">
                     <div class="flex items-center justify-between">
@@ -182,7 +175,7 @@
                         </button>
                     </div>
                 </div>
-            </div>
+            </div> --}}
         </div>
 
         {{-- Footer --}}
