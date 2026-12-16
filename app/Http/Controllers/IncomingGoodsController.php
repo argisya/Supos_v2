@@ -63,8 +63,12 @@ class IncomingGoodsController extends Controller
             'tempo_all' => (clone $period)->where('payment_status', 'tempo')->count(),
         ];
 
+        $monthExpr = DB::getDriverName() === 'pgsql'
+            ? "TO_CHAR(received_at, 'YYYY-MM')"
+            : "DATE_FORMAT(received_at, '%Y-%m')";
+
         $availableMonths = IncomingTransaction::query()
-            ->selectRaw("DATE_FORMAT(received_at, '%Y-%m') as ym")
+            ->selectRaw("{$monthExpr} as ym")
             ->whereNotNull('received_at')
             ->distinct()
             ->orderByDesc('ym')
