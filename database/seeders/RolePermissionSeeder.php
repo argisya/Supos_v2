@@ -85,7 +85,7 @@ class RolePermissionSeeder extends Seeder
         // Set explicit `role` column + syncRoles (yang auto-update column juga)
 
         $adminUser = User::firstOrCreate(
-            ['email' => 'admin@grosirbox.com'],
+            ['email' => 'admin@supos.com'],
             [
                 'name'     => 'Admin Pusat',
                 'password' => bcrypt('password'),
@@ -99,7 +99,7 @@ class RolePermissionSeeder extends Seeder
         $adminUser->syncRoles(['admin']);
 
         $opUser = User::firstOrCreate(
-            ['email' => 'operator@grosirbox.com'],
+            ['email' => 'operator@supos.com'],
             [
                 'name'     => 'Operator Gudang',
                 'password' => bcrypt('password'),
@@ -131,8 +131,8 @@ class RolePermissionSeeder extends Seeder
         $this->command->line('   └─ Total user           : ' . User::count());
         $this->command->newLine();
         $this->command->info('🔑 Akun default:');
-        $this->command->line('   Admin    → admin@grosirbox.com / password');
-        $this->command->line('   Operator → operator@grosirbox.com / password');
+        $this->command->line('   Admin    → admin@supos.com / password');
+        $this->command->line('   Operator → operator@supos.com / password');
         $this->command->newLine();
     }
 }

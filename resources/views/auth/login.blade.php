@@ -94,7 +94,7 @@
                         <span
                             class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[19px]">mail</span>
                         <input name="email" id="emailInput" type="email" required autofocus
-                            value="{{ old('email') }}" placeholder="nama@grosirbox.com"
+                            value="{{ old('email') }}" placeholder="nama@supos.com"
                             class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container border {{ $errors->has('email') ? 'border-error/60' : 'border-outline-variant/20' }} text-on-surface font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-on-surface-variant/45 transition-all" />
                     </div>
                 </div>
@@ -150,7 +150,7 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="fillDemoAccount('admin@grosirbox.com', 'password')"
+                        <button type="button" onclick="fillDemoAccount('admin@supos.com', 'password')"
                             class="px-2.5 py-2 rounded-lg bg-surface-container-low hover:bg-primary/10 border border-outline-variant/20 hover:border-primary/40 text-left transition-all cursor-pointer group">
                             <div class="text-[11px] font-bold text-primary flex items-center justify-between">
                                 <span>Role Admin</span>
@@ -158,11 +158,11 @@
                                     class="material-symbols-outlined text-[14px] opacity-60 group-hover:opacity-100">north_east</span>
                             </div>
                             <div class="font-mono text-[11px] text-on-surface-variant truncate mt-0.5">
-                                admin@grosirbox.com
+                                admin@supos.com
                             </div>
                         </button>
 
-                        <button type="button" onclick="fillDemoAccount('operator@grosirbox.com', 'password')"
+                        <button type="button" onclick="fillDemoAccount('operator@supos.com', 'password')"
                             class="px-2.5 py-2 rounded-lg bg-surface-container-low hover:bg-tertiary/10 border border-outline-variant/20 hover:border-tertiary/40 text-left transition-all cursor-pointer group">
                             <div class="text-[11px] font-bold text-tertiary flex items-center justify-between">
                                 <span>Role Operator</span>
@@ -170,7 +170,7 @@
                                     class="material-symbols-outlined text-[14px] opacity-60 group-hover:opacity-100">north_east</span>
                             </div>
                             <div class="font-mono text-[11px] text-on-surface-variant truncate mt-0.5">
-                                operator@grosirbox.com
+                                operator@supos.com
                             </div>
                         </button>
                     </div>
